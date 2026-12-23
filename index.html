@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pebble Round 2 · Watch face simulator</title>
+<style>
+:root{color-scheme:light;--paper:#faf9f6;--ink:#20211f;--sub:#686962;--line:#deded8;--hot:#e64b14;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace}
+*{box-sizing:border-box}
+body{margin:0;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:-.015em;color:var(--ink);background:var(--paper)}
+button,input{font:inherit;color:inherit;letter-spacing:inherit;cursor:pointer;touch-action:manipulation}
+button{background:none;border:0;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #e8713e;outline-offset:4px}
+button:hover{color:#101110}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+main{display:grid;grid-template-columns:55% 45%;min-height:100vh;min-height:100svh}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 37% 33%,#eeeae2,transparent 68%),linear-gradient(130deg,#dedbd3,#c8c5bd)}
+.stage:after,.leather:after{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 170 170' xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='white' filter='url(%23n)' d='M0 0h170v170H0z'/%3E%3C/svg%3E");opacity:.13;mix-blend-mode:multiply;pointer-events:none}
+.watch{position:absolute;top:50%;left:50%;width:328px;height:328px;transform:translate(-50%,-50%) scale(var(--zoom,1));transition:transform .32s ease;filter:drop-shadow(4px 11px 7px #231b1140) drop-shadow(14px 26px 18px #2f251733)}
+.strap{position:absolute;width:158px;left:85px;height:max(52vh,280px);bottom:318px;background:linear-gradient(90deg,#0a0908,#413f39 2%,#191916 4%,#282621 15%,#34312b 42%,#201f1d 86%,#141310 98%,#45433d);border-radius:0 0 6px 6px;box-shadow:inset 0 -2px 4px #0a0909,0 1px 3px #0007}
+.strap.bottom{top:318px;bottom:auto;transform:rotate(180deg)}
+.leather{position:absolute;inset:0 3px 3px;border-radius:0 0 5px 5px;background:linear-gradient(0deg,#0009,transparent 18px,#0003 24px,transparent 42px),linear-gradient(90deg,#413f3a,#272522 5%,#171615 9%,#373532 14%,#292824 56%,#191917 86%,#100f0e 91%,#292824 95%,#121211);overflow:hidden}
+.leather:after{opacity:.54;mix-blend-mode:soft-light;transform:scale(1.65,1.25)}
+.leather:before,.strap:before{content:'';position:absolute;inset:0 8px 21px;border-inline:2px dashed #90887577;filter:drop-shadow(0 1px 0 #000);z-index:1}
+.strap:before{inset:auto 7px 19px;border:0;border-bottom:2px dashed #90887566}
+.lugs{position:absolute;inset:-13px 61px;background:linear-gradient(90deg,#353535,#f5f4ee 1.7%,#aaa8a3 4.3%,#ecece8 8%,#3f3e3b 11%,#191917 12%,#151514 88%,#888881 89%,#dddcd7 93%,white 95%,#908f8b 98%,#373631);border-radius:13% / 43%;clip-path:polygon(0 0,11% 0,12% 19%,88% 19%,89% 0,100% 0,100% 100%,89% 100%,88% 81%,12% 81%,11% 100%,0 100%);box-shadow:inset 0 2px 1px #fffe,inset 0 -3px 3px #0007}
+.key{position:absolute;right:1px;top:93px;width:18px;height:41px;transform:rotate(-18deg);border-radius:5px;background:linear-gradient(#484745,#c3c2bd 7%,#fafafa 15%,#aaa9a5 58%,#53524e 89%,#262625);box-shadow:inset -2px 0 2px #fff9,1px 2px 2px #0006}
+.key.mid{top:144px;right:-7px;transform:none}
+.key.low{top:194px;transform:rotate(18deg)}
+.key.left{right:auto;left:1px;transform:rotate(18deg)}
+.case,.rim,.glass{position:absolute;inset:0;border-radius:50%}
+.case{background:conic-gradient(from 20deg,#efefeb,#64635f 13%,#202120 17%,#d9d9d3 24%,#fafaf7 31%,#666662 42%,#c9c8c6 50%,#f6f4ee 57%,#63615d 65%,#bbb9b5 72%,#fff 81%,#8c8c89 93%,#efefeb);box-shadow:0 2px 1px #383632,0 6px 2px -1px #232321,inset 0 1px 1px white,inset 0 -1px 1px #0006,0 0 0 .6px #83817b}
+.rim{inset:5px;background:repeating-radial-gradient(circle closest-side,#fff2 0px,#0001 .6px,transparent 1.3px),conic-gradient(from -26deg,#faf9f6,#cdccc7 10%,#aeadab 18%,#d5d5d3 22%,#93928f 30%,#dad9d5 43%,#fafafa 52%,#b2b1ac 68%,#eae9e5 78%,#bab9b5 86%,#faf9f6);box-shadow:0 0 0 1px #0004,inset 0 0 1px 1px white}
+.glass{inset:10px;background:linear-gradient(130deg,#343432 0%,#141413 40%,#0c0c0b 52%,#151514);box-shadow:0 0 0 1px #5e5e5b,0 1px 1px 1px #fff9,inset 1px 2px 2px black,inset -1px -1px 1px #222}
+canvas{width:260px;height:260px;display:block;position:absolute;inset:34px;image-rendering:pixelated;border-radius:50%;background:black}
+.stage.enlarged .watch{--zoom:2}
+.zoom{position:absolute;bottom:24px;left:24px;background:#faf9f6f0;color:#30312d;box-shadow:0 1px 5px #2721141a;border-radius:24px;height:40px;padding:0 15px;font:600 13px var(--mono);z-index:2}
+.zoom:hover{background:white}
+.settings{align-self:center;width:min(390px,calc(100% - 86px));margin:auto;padding:48px 0}
+.kicker{display:flex;gap:10px;align-items:center;font:600 11px var(--mono);letter-spacing:.13em;color:#686961;text-transform:uppercase}
+.kicker svg{width:23px;height:23px;color:var(--hot);stroke-width:2}
+h1{font-size:clamp(34px,3.35vw,50px);font-weight:600;line-height:1.08;letter-spacing:-.058em;margin:18px 0 12px}
+.specs{color:var(--sub);font-size:14px;display:flex;gap:11px;align-items:center;flex-wrap:wrap}
+.specs b{height:3px;width:3px;border-radius:50%;background:#aaa9a0}
+section{margin-top:30px;border-top:1px solid var(--line);padding-top:26px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;font-size:15px;font-weight:550}
+.row+.row{margin-top:19px}
+.segment{display:flex;gap:2px;background:#e9e9e4;border-radius:11px;padding:4px;min-height:42px}
+.segment button{font-size:14px;font-weight:500;flex:1;border-radius:8px;padding:8px 15px;color:#666760}
+.segment button:hover{background:#ffffff66}
+.segment button[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px #2222;color:#191a17;font-weight:600}
+.motion{margin:12px 0 20px}
+.reset{font-size:13px;font-weight:450;color:#686962;gap:5px;padding:6px 0 6px 6px}
+.reset svg{width:15px}
+output{font:500 14px var(--mono);letter-spacing:-.05em}
+output strong{font-weight:600;color:var(--hot)}
+output span{color:var(--sub);margin-right:12px;font-size:12px}
+input[type=range]{display:block;width:100%;margin:4px 0 0;appearance:none;height:26px;background:transparent;--pct:50%;--track:linear-gradient(to right,var(--hot) 0 var(--pct),#deded8 var(--pct) 100%)}
+input[type=range]::-webkit-slider-runnable-track{height:5px;background:var(--track);border-radius:4px}
+input[type=range]::-moz-range-track{height:5px;background:var(--track);border-radius:4px}
+input[type=range]::-webkit-slider-thumb{appearance:none;border-radius:100%;width:18px;height:18px;background:white;box-shadow:0 1px 5px #0003,0 0 0 1px #0001;margin-top:-6.5px}
+input[type=range]::-moz-range-thumb{background:white;box-shadow:0 1px 5px #0003;border-radius:100%;border:0;width:18px;height:18px}
+.swatches{display:flex;gap:9px;align-items:center}
+.swatches button{border-radius:50%;width:32px;height:32px;position:relative;background:var(--tone);background-clip:content-box;padding:4px}
+.swatches button:before{content:'';position:absolute;inset:4px;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
+.swatches button[aria-pressed=true]{box-shadow:0 0 0 1.5px var(--ink)}
+.swatches button:hover{transform:scale(1.08)}
+.timebar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+#clockInput{min-width:0;width:68px;padding:7px 4px;border:1px solid var(--line);border-radius:9px;text-align:center;background:white;font:600 16px var(--mono);letter-spacing:-.04em;cursor:text}
+#timeSlider{flex:1;min-width:45px;margin:0 3px}
+.timebar button{width:30px;height:34px;border-radius:9px;background:#eeede8}
+.timebar button:hover{background:#e3e2db}
+.timebar svg{width:16px}
+.transport{display:flex;gap:9px}
+#speed [data-v=live]::before{content:'';width:7px;height:7px;background:currentColor;opacity:.3;border-radius:50%}
+#speed [data-v=live][aria-pressed=true]::before{background:var(--hot);opacity:1}
+@media(min-width:781px) and (max-height:800px){
+ .settings{padding:22px 0}section{margin-top:20px;padding-top:19px}
+ details{margin-top:16px}
+}
+.transport .segment{flex-grow:1}
+.transport .segment button{padding-inline:8px}
+.square{width:42px;height:42px;background:white;border:1px solid var(--line);border-radius:11px}
+.square:hover{border-color:#888}
+#phase{margin:14px 0 0;color:var(--sub);font:12px var(--mono);text-align:center}
+details{font-size:13px;color:var(--sub);line-height:1.55;margin-top:22px}
+summary{cursor:pointer;width:fit-content}
+details p{margin:8px 0}
+a{color:inherit}
+[hidden]{display:none!important}
+@media(max-width:1050px) and (min-width:781px){main{grid-template-columns:52% 48%}.settings{width:calc(100% - 56px)}}
+@media(max-width:780px){
+ main{display:block}.stage{position:relative;height:clamp(390px,55svh,520px)}
+ @media(min-height:720px){.stage{position:sticky;top:-54px;z-index:2}.stage.enlarged{top:0}}
+ .settings{padding:30px 0 45px;width:min(440px,calc(100% - 44px))}
+ .zoom{left:12px;bottom:12px;padding:0 12px;height:36px}
+ h1{font-size:36px;margin:10px 0}.specs{font-size:13px}
+ section{margin-top:22px;padding-top:20px}.kicker{font-size:10px}
+ .stage.enlarged{height:max(390px,min(112vw,600px))}
+}
+@media(max-width:365px){.watch{--zoom:.88}.settings{width:calc(100% - 30px)}.row{font-size:14px}.swatches{gap:6px}}
+@media(prefers-reduced-motion:reduce){.watch{transition:none}}
+</style>
+</head>
+<body>
+<main>
+ <div class="stage" id="stage">
+   <div class="watch" id="watch">
+    <div class="lugs"></div><div class="strap"><div class="leather"></div></div><div class="strap bottom"><div class="leather"></div></div>
+    <div class="key"></div><div class="key left"></div><div class="key mid"></div><div class="key low"></div>
+    <div class="case"></div><div class="rim"></div><div class="glass"></div>
+    <canvas id="face" width="260" height="260" role="img" aria-label="Analogue watch showing local time"></canvas>
+   </div>
+   <button class="zoom" id="zoom" aria-label="Magnify watch" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6M7 10h6"/><path id="plus" d="M10 7v6"/></svg><span id="scale">1×</span></button>
+ </div>
+ <div class="settings">
+  <header>
+   <div class="kicker"><svg viewBox="0 0 24 24"><path d="M3 13a9 9 0 1 0 9-9M12 1v5M2 7l3.5 2M6 3l2 3.5M12 13l5-5"/><circle cx="12" cy="13" r="1"/></svg>Watch face simulator</div>
+   <h1>Pebble Round 2</h1>
+   <div class="specs">260 × 260 px<b></b>64 colours<b></b>≈21 Hz</div>
+  </header>
+  <section aria-label="Seconds movement">
+   <div class="row">Movement<button class="reset" id="reset"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 .8 6.5"/></svg>Reset</button></div>
+   <div class="segment motion" id="motion" role="group" aria-label="Movement">
+    <button data-v="direct">Direct tick</button><button data-v="recoil" aria-pressed="true">Recoil</button>
+   </div>
+   <div class="row"><label for="strength">Overshoot</label><output id="readout" for="strength"></output></div>
+   <input id="strength" type="range" min="0" max="40" step="1" value="20">
+  </section>
+  <section aria-label="Appearance">
+   <div class="row">Dial<div class="segment" id="dial" role="group" aria-label="Dial colour"><button data-v="black">Black</button><button data-v="white">White</button></div></div>
+   <div class="row">Seconds hand<div class="swatches" id="colour" role="group" aria-label="Seconds hand colour">
+    <button data-v="#ff5500" style="--tone:#ff5500" aria-label="Orange" title="Orange"></button>
+    <button data-v="#ff0000" style="--tone:#ff0000" aria-label="Red" title="Red"></button>
+    <button data-v="#ffaa00" style="--tone:#ffaa00" aria-label="Amber" title="Amber"></button>
+    <button data-v="#00aaaa" style="--tone:#00aaaa" aria-label="Teal" title="Teal"></button>
+    <button data-v="#0055ff" style="--tone:#0055ff" aria-label="Blue" title="Blue"></button>
+   </div></div>
+  </section>
+  <section aria-label="Playback">
+   <div class="timebar" role="group" aria-label="Preview time">
+    <input id="clockInput" type="text" aria-label="24-hour preview time" inputmode="numeric" autocomplete="off" maxlength="5" title="Enter a 24-hour time, such as 21:30 or 2130">
+    <input type="range" min="0" max="1439" step="1" id="timeSlider" aria-label="Time of day">
+    <button id="prevMinute" aria-label="Previous minute" title="Previous minute"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="nextMinute" aria-label="Next minute" title="Next minute"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+   </div>
+   <div class="transport">
+    <div class="segment" id="speed" role="group" aria-label="Playback speed"><button data-v="live">Live</button><button data-v="slow">¼ speed</button></div>
+    <button class="square" id="pause" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24"><path id="playIcon" d="M8 5v14M16 5v14" stroke-width="3"/></svg></button>
+    <button class="square" id="step" aria-label="Next distinct frame" title="Next distinct frame"><svg viewBox="0 0 24 24"><path d="M5 5l11 7-11 7zM19 5v14"/></svg></button>
+   </div>
+   <div hidden id="phase" role="status"></div>
+   <details><summary>About the simulation</summary>
+    <p>Type a 24-hour time or drag the slider to preview a different minute. The arrows step by one minute. Choose Live to return to local time.</p>
+    <p>The time and date shift sideways independently to clear the hour and minute hands. Try 00:30 and step forward a minute.</p>
+    <p>Each dial pixel uses one of 64 RGB colours. At 1×, one watch pixel maps to one CSS pixel. The actual screen measures 33 mm across.</p>
+    <p>The preview uses a 48 ms frame interval, based on a <a href="https://github.com/coredevices/PebbleOS/blob/3b7142a679c5be1d3d2812b5638b18822fe3f48c/fw/applib/ui/animation.h#L80-L89" target="_blank" rel="noopener">PebbleOS full-screen timing estimate</a>. Browser timing, contrast and physical size can differ on the watch.</p>
+    <p>Recoil advances 75% of a tick, goes past the mark, then settles. Quarter speed starts at a tick. Step advances to the next visible hand position, skipping still frames. Live resyncs to your local time.</p>
+    <p>Inspired by <a href="https://apps.repebble.com/thin_550ccb556caaed4e0100006d" target="_blank" rel="noopener">Thin by Chris Lewis</a> and the Galaxy Watch8 Classic reveal.</p>
+   </details>
+  </section>
+ </div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const N=260, R=114, FRAME=48, S=4, TAU=2*Math.PI;
+const defaults={motion:'recoil',dial:'black',colour:'#ff5500',strength:20,speed:'live'};
+let state={...defaults},paused=false,zoomed=false,anchor=Date.now(),start=performance.now();
+const screenCtx=$('face').getContext('2d',{alpha:false});
+function surface(n){
+ const c=document.createElement('canvas'); c.width=c.height=n;
+ return c.getContext('2d',{alpha:false,willReadFrequently:n===N});
+}
+const base=surface(N*S),paint=surface(N*S),small=surface(N);
+small.imageSmoothingQuality='high';
+const quant=Uint8Array.from({length:256},(_,v)=>85*Math.round(v/85));
+let faceKey='',lastFrame='',slot=-1;
+function line(ctx,x,y,u,v,w,col){
+ ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();
+}
+function dot(ctx,x,y,r,col){
+ ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
+}
+// One entry per minute, repeated every 12 hours. Ignore the seconds hand.
+function handsAt(t){
+ return [[t/720,77,5],[t/60,106,4]].map(([turn,len,pad])=>
+  [Math.sin(TAU*turn)*len,-Math.cos(TAU*turn)*len,pad]);
+}
+// Clip a hand segment against a label's bounds, padded for the stroke and outline.
+function intersects([dx,dy,pad],x,y,w,h){
+ let lo=0,hi=1;
+ for(const [v,c,r] of [[dx,x,w+pad],[dy,y,h+pad]]){
+  if(Math.abs(v)<1e-7){if(Math.abs(c)>r)return false;continue}
+  const a=(c-r)/v,b=(c+r)/v;
+  lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));
+ }
+ return lo<=hi;
+}
+// Start each path when both hands are clear of its centre. Minimise distance
+// from centre plus a cost for changing position, especially in large jumps.
+function horizontalPath(rows,limit,startMinute){
+ let costs=new Map([[0,0]]);
+ const previous=[];
+ for(let i=0;i<720;i++){
+  const t=(startMinute+i)%720,hands=handsAt(t);
+  const next=new Map(),back=new Map();
+  for(let x=-limit;x<=limit;x+=2){
+   if(rows.some(([y,w,h])=>hands.some(hand=>intersects(hand,x,y,w,h))))continue;
+   let best=Infinity;
+   for(const [p,c] of costs){
+    const d=Math.abs(p-x);
+    const score=c+Math.abs(x)+(d?65+0.045*d*d:0);
+    if(score<best){best=score;back.set(x,p)}
+   }
+   next.set(x,best);
+  }
+  previous[t]=back;costs=next;
+ }
+ const path=new Int8Array(720);
+ let x=0;
+ for(let i=719;i>=0;i--){
+  const t=(startMinute+i)%720;
+  path[t]=x;
+  x=previous[t].get(x);
+ }
+ return path;
+}
+const dateRows=[[38,14,6],[57,14,10],[77,14,6]],clockRows=[[-56,24,9]];
+const datePath=horizontalPath(dateRows,56,0);
+const clockPath=horizontalPath(clockRows,66,210);
+
+function dialText(date){
+ const two=n=>String(n).padStart(2,'0');
+ return {
+  clock:two(date.getHours())+':'+two(date.getMinutes()),
+  weekday:['SUN','MON','TUE','WED','THU','FRI','SAT'][date.getDay()],
+  day:String(date.getDate()),
+  month:['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][date.getMonth()]
+ };
+}
+function background(date){
+ const dark=state.dial==='black',ink=dark?'#fff':'#000',paper=dark?'#000':'#fff',soft=dark?'#aaa':'#555';
+ base.setTransform(S,0,0,S,130*S,130*S);
+ base.fillStyle=paper;base.fillRect(-130,-130,260,260);
+ for(let i=0;i<60;i++){
+  base.save();base.rotate(TAU*i/60);
+  if(i===0)for(const x of [-3.2,3.2])line(base,x,-126,x,-108,4,ink);
+  else if(i%5===0)line(base,0,-126,0,i%15===0?-108:-111,i%15===0?5:4,ink);
+  else line(base,0,-126,0,-120,1.4,soft);
+  base.restore();
+ }
+ const {clock,weekday,day,month}=dialText(date);
+ base.textBaseline='middle';base.textAlign='center';
+ function label(text,x,y,size,spacing,colour,maxWidth){
+  base.font='bold '+size+'px Arial, sans-serif';
+  base.letterSpacing=spacing+'px';
+  base.fillStyle=colour;
+  base.fillText(text,x,y,maxWidth);
+ }
+ const minuteOfCycle=(date.getHours()%12)*60+date.getMinutes();
+ const dateX=datePath[minuteOfCycle],clockX=clockPath[minuteOfCycle];
+ label(clock,clockX,-56,21,0,ink,47);
+ label(weekday,dateX,38,12,1,soft,28);
+ label(day,dateX,57,24,-0.5,ink,28);
+ label(month,dateX,77,12,0.6,soft,28);
+ function hand(turn,length,width){
+  base.save();base.rotate(TAU*turn);
+  base.beginPath(); base.moveTo(-width/2,9);base.lineTo(-width*.36,-length+4);
+  base.lineTo(0,-length);base.lineTo(width*.36,-length+4);base.lineTo(width/2,9);base.closePath();
+  base.lineWidth=2;base.strokeStyle=paper;base.stroke();base.fillStyle=ink;base.fill();base.restore();
+ }
+ const m=date.getMinutes();
+ hand(((date.getHours()%12)+m/60)/12,77,8);
+ hand(m/60,106,5.5);
+ dot(base,0,0,7,paper);
+ $('face').setAttribute('aria-label',clock+', '+weekday+' '+day+' '+month);
+}
+function offset(age){
+ if(state.motion==='direct'||age>=3*FRAME)return 0;
+ if(age<FRAME)return -1;
+ if(age<2*FRAME)return -.25;
+ return state.strength/100;
+}
+function render(t,force=false){
+ // Sample each virtual refresh once, independent of the host screen's vsync.
+ const f=Math.floor(t/FRAME);
+ t=f*FRAME;
+ if(!force && f===slot)return;
+ slot=f;
+ const sec=Math.floor(t/1000),age=t-sec*1000;
+ const position=sec%60+offset(age);
+ $('phase').hidden=!paused;
+ if(paused){
+  const label=state.motion==='direct'||age>=3*FRAME?'Settled':age<FRAME?'At rest':age<2*FRAME?'Advancing':'Overshoot';
+  const clock=new Date(t).toTimeString().slice(0,8);
+  $('phase').textContent=clock+'.'+String(age).padStart(3,'0')+'  ·  '+label;
+ }
+ const date=new Date(t),minute=Math.floor(t/60000);
+ const key=minute+state.dial;
+ if(force||key!==faceKey)showMinute(date);
+ const stamp=key+'/'+position+'/'+state.colour;
+ if(!force && lastFrame===stamp)return;
+ lastFrame=stamp;
+ if(key!==faceKey){background(date);faceKey=key}
+ paint.setTransform(1,0,0,1,0,0);
+ paint.drawImage(base.canvas,0,0);
+ paint.setTransform(S,0,0,S,130*S,130*S);
+ paint.rotate(TAU*position/60);
+ const col=state.colour;
+ line(paint,0,-R,0,24,2,col);
+ line(paint,0,12,0,24,4,col);
+ dot(paint,0,0,5,col);dot(paint,0,0,2,state.dial==='black'?'#000':'#fff');
+ small.drawImage(paint.canvas,0,0,N,N);
+ const data=small.getImageData(0,0,N,N),p=data.data;
+ for(let i=0;i<p.length;i+=4){p[i]=quant[p[i]];p[i+1]=quant[p[i+1]];p[i+2]=quant[p[i+2]]}
+ screenCtx.putImageData(data,0,0);
+}
+function time(){
+ if(paused)return anchor;
+ return state.speed==='live'?Date.now():anchor+(performance.now()-start)*(state.speed==='slow' ? 0.25 : 1);
+}
+const clockInput=$('clockInput'),timeSlider=$('timeSlider');
+function showMinute(date){
+ const minute=date.getHours()*60+date.getMinutes();
+ const label=dialText(date).clock;
+ if(document.activeElement!==clockInput)clockInput.value=label;
+ timeSlider.value=minute;
+ timeSlider.style.setProperty('--pct',minute/1439*100+'%');
+ timeSlider.setAttribute('aria-valuetext',label);
+}
+function previewMinute(minute){
+ const date=new Date(time());
+ date.setHours(0,minute,paused ? date.getSeconds() : 15,500);
+ anchor=date.getTime();
+ start=performance.now();
+ if(state.speed==='live')state.speed='preview';
+ sync();
+}
+timeSlider.oninput=()=>previewMinute(Number(timeSlider.value));
+$('prevMinute').onclick=()=>previewMinute(Number(timeSlider.value)-1);
+$('nextMinute').onclick=()=>previewMinute(Number(timeSlider.value)+1);
+clockInput.onfocus=()=>clockInput.select();
+clockInput.onblur=()=>{
+ const parts=/^(\d{1,2}):?([0-5]\d)$/.exec(clockInput.value.trim());
+ if(parts&&Number(parts[1])<24){
+  const minute=Number(parts[1])*60+Number(parts[2]);
+  if(minute!==Number(timeSlider.value))previewMinute(minute);
+ }
+ showMinute(new Date(time()));
+};
+clockInput.onkeydown=e=>{
+ if(e.key==='Escape')clockInput.value='';
+ if(e.key==='Escape'||e.key==='Enter')clockInput.blur();
+};
+function sync(){
+ for(const id of ['motion','dial','colour','speed']){
+  for(const b of $(id).children)b.setAttribute('aria-pressed',String(b.dataset.v===state[id] && !(id==='speed'&&paused)));
+ }
+ const v=state.motion==='direct'?0:state.strength;
+ $('strength').value=v;
+ $('strength').style.setProperty('--pct',(v*2.5)+'%');
+ const tip=(2*R*Math.sin(Math.PI*v/6000)).toFixed(1);
+ $('readout').innerHTML='<span>'+tip+' px at tip</span><strong>'+v+'%</strong>';
+ $('strength').setAttribute('aria-valuetext',v+' percent, '+tip+' pixels at the tip');
+ $('pause').title=paused?'Resume':'Pause';
+ $('pause').setAttribute('aria-label',$('pause').title);
+ $('playIcon').setAttribute('d',paused?'M6 4l13 8-13 8z':'M8 5v14M16 5v14');
+ render(time(),true);
+}
+for(const id of ['motion','dial','colour','speed']){
+ $(id).onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(id==='speed'){
+   anchor=Math.ceil(Math.floor(time()/1000)*1000/FRAME)*FRAME;start=performance.now();paused=false;
+  }
+  state[id]=b.dataset.v;
+  if(id==='motion'&&!state.strength)state.strength=20;
+  sync();
+ };
+}
+$('strength').oninput=e=>{
+ state.strength=Number(e.target.value);state.motion=state.strength?'recoil':'direct';sync();
+};
+$('pause').onclick=()=>{
+ anchor=paused?anchor:slot*FRAME;start=performance.now();paused=!paused;sync();
+};
+$('step').onclick=()=>{
+ // A stopped hand can produce about 18 identical frames between ticks.
+ const angleAt=t=>Math.floor(t/1000)+offset(t%1000);
+ anchor=slot*FRAME;
+ const old=angleAt(anchor);
+ do { anchor+=FRAME } while(angleAt(anchor)===old);
+ paused=true;sync();
+};
+function magnify(){
+ $('stage').classList.toggle('enlarged',zoomed);
+ const scale=zoomed?Math.min(2,($('stage').clientWidth-12)/N,($('stage').clientHeight-12)/N):Math.min(1,($('stage').clientWidth-24)/344);
+ $('watch').style.setProperty('--zoom',scale);
+ $('zoom').setAttribute('aria-pressed',String(zoomed));
+ $('zoom').setAttribute('aria-label',zoomed?'Restore watch size':'Magnify watch');
+ $('plus').style.display=zoomed?'none':'';
+ $('scale').textContent=Number(scale.toFixed(2))+'×';
+}
+$('zoom').onclick=()=>{zoomed=!zoomed;magnify()};
+window.addEventListener('resize',magnify);
+$('reset').onclick=()=>{state={...defaults};paused=false;zoomed=false;magnify();sync()};
+magnify();sync();
+function loop(){if(!paused)render(time());requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

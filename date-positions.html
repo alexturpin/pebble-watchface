@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Date placement · Pebble Round 2</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f9f8f4;color:#20211e;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:-.01em}
+main{max-width:1060px;margin:clamp(22px,5vh,70px) auto;padding:0 24px 24px}
+header{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:24px}
+h1{font-size:clamp(30px,4vw,44px);letter-spacing:-.052em;margin:8px 0 0;font-weight:600}
+.kicker,output,.coords{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.kicker{font-size:11px;letter-spacing:.1em;font-weight:bold;color:#6c6a62;text-transform:uppercase}
+.kicker:before{content:'';display:inline-block;background:#e85319;width:8px;height:8px;border-radius:50%;margin-right:9px}
+.dials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;background:linear-gradient(130deg,#edeae3,#d6d3cc);padding:34px 30px 26px;border-radius:20px}
+figure{margin:0;text-align:center}
+canvas{width:260px;max-width:100%;height:auto;background:black;image-rendering:pixelated;display:block;border-radius:50%;margin:auto;box-shadow:0 0 0 6px #171716,0 0 0 7px #eee,0 0 0 9px #a4a4a2,3px 12px 18px #352d223b}
+figcaption{font-size:17px;font-weight:600;margin:24px 0 6px;line-height:26px;letter-spacing:-.03em}
+.coords{color:#59574f;font-size:12px;display:block;line-height:18px}
+.controls{display:flex;align-items:center;gap:16px;margin:24px 0 18px}
+output{font-size:26px;letter-spacing:-.04em;font-weight:600}
+input{flex:1;min-width:60px;accent-color:#e55116;cursor:pointer}
+button,select{cursor:pointer;font:inherit;color:inherit;background:transparent}
+select{font-weight:600;border:0;border-bottom:1px solid #958f85;max-width:100%;padding:1px 0;letter-spacing:-.03em}
+button{background:#fff;display:inline-flex;align-items:center;justify-content:center;border:1px solid #d9d7d0;border-radius:12px;font-size:14px;font-weight:500;height:40px;min-width:40px;padding:0 13px}
+button:hover{border-color:#e05214}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #ed6126;outline-offset:3px}
+button[aria-pressed=true],#play{background:#242521;color:white;border-color:#242521}
+#play{min-width:100px;gap:9px}
+#play:before{content:'';border:6px solid transparent;border-right:0;border-left:9px solid white}
+#play.running:before{border:solid white;border-width:0 3px;width:4px;height:12px}
+.step{font-size:22px;padding-bottom:3px}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav button{font-variant-numeric:tabular-nums;height:34px;border-radius:20px}
+footer{border-top:1px solid #d8d6cd;margin-top:22px;padding-top:16px;font-size:14px;line-height:1.55;color:#626158}
+p{margin:0 0 6px}
+a{color:inherit;text-underline-offset:2px}
+strong{font-weight:600;color:#292923}
+@media(max-width:780px){
+ main{padding:0 15px 20px}.dials{gap:24px;padding:25px 17px 16px}
+ .coords{font-size:11px}figcaption{font-size:15px}
+ .controls{gap:10px}header{margin-bottom:17px}
+}
+@media(max-width:590px){
+ header{align-items:flex-start}h1{font-size:27px}.kicker{font-size:10px}
+ .dials{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 25px}
+ figure:first-child{grid-column:1/-1;width:47%;margin:auto}
+ figcaption{margin:13px 0 0;font-size:14px}.coords{font-size:10px;line-height:15px}
+ #play{min-width:76px;padding:0 9px}output{font-size:21px}
+ .controls{margin:16px 0 12px}.step{min-width:34px;padding:0 8px}
+ nav{gap:6px}nav button{font-size:13px;padding:0 10px}
+}
+</style>
+<main>
+<header><div><div class="kicker">Pebble Round 2</div><h1>Where should the date go?</h1></div><button id="play" title="Play one minute per step">Play</button></header>
+<div class="dials">
+<figure><canvas width="260" height="260"></canvas><figcaption><select id="reference" aria-label="Reference layout"><option value="adaptive">Original adaptive</option><option value="six">Fixed at 6</option><option value="three">Fixed at 3</option></select></figcaption><span class="coords"></span></figure>
+<figure><canvas width="260" height="260"></canvas><figcaption>Horizontal</figcaption><span class="coords"></span></figure>
+<figure><canvas width="260" height="260"></canvas><figcaption>Obsidian arc</figcaption><span class="coords"></span></figure>
+</div>
+<div class="controls"><output id="clock" for="time"></output><input type="range" min="0" max="1439" value="1290" id="time" aria-label="Time of day">
+<button class="step" id="back" title="Previous minute" aria-label="Previous minute">‹</button><button class="step" id="next" title="Next minute" aria-label="Next minute">›</button></div>
+<nav aria-label="Sample times"></nav>
+<footer>
+<p><strong>Try 21:24 and press Play.</strong> Each step advances a minute. The seconds hand stays still so you can follow the date.</p>
+<p><strong>Horizontal</strong> keeps all three lines at the same height. It looks ahead to avoid unnecessary shifts.</p>
+<p><strong>Obsidian arc</strong> tries the centre first, then alternates right and left at progressively higher positions. This adapts <a target="_blank" rel="noopener" href="https://github.com/stefanheule/obsidian/blob/ba9eaa63afa50a3c6faec28323091df242a9c0e6/src/drawing.c#L231-L241">Obsidian’s offsets</a> to our 260 px dial and three lines of text.</p>
+</footer>
+</main>
+<script>
+
+const N=260,S=4,TAU=2*Math.PI,state={dial:'black'};
+function surface(n){
+ const c=document.createElement('canvas'); c.width=c.height=n;
+ return c.getContext('2d',{alpha:false,willReadFrequently:n===N});
+}
+const base=surface(N*S),small=surface(N);
+small.imageSmoothingQuality='high';
+const quant=Uint8Array.from({length:256},(_,v)=>85*Math.round(v/85));
+
+function line(ctx,x,y,u,v,w,col){
+ ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();
+}
+function dot(ctx,x,y,r,col){
+ ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
+}
+function dialText(date){
+ const two=n=>String(n).padStart(2,'0');
+ return {
+  clock:two(date.getHours())+':'+two(date.getMinutes()),
+  weekday:['SUN','MON','TUE','WED','THU','FRI','SAT'][date.getDay()],
+  day:String(date.getDate()),
+  month:['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][date.getMonth()]
+ };
+}
+function background(date,x,y){
+ const dark=state.dial==='black',ink=dark?'#fff':'#000',paper=dark?'#000':'#fff',soft=dark?'#aaa':'#555';
+ base.setTransform(S,0,0,S,130*S,130*S);
+ base.fillStyle=paper;base.fillRect(-130,-130,260,260);
+ for(let i=0;i<60;i++){
+  base.save();base.rotate(TAU*i/60);
+  if(i===0)for(const x of [-3.2,3.2])line(base,x,-126,x,-108,4,ink);
+  else if(i%5===0)line(base,0,-126,0,i%15===0?-108:-111,i%15===0?5:4,ink);
+  else line(base,0,-126,0,-120,1.4,soft);
+  base.restore();
+ }
+ const {clock,weekday,day,month}=dialText(date);
+ base.textBaseline='middle';base.textAlign='center';
+ function label(text,x,y,size,spacing,colour){
+  base.font='bold '+size+'px Arial, sans-serif';
+  base.letterSpacing=spacing+'px';
+  base.fillStyle=colour;
+  base.fillText(text,x,y);
+ }
+ label(clock,0,-56,21,0,ink);
+ label(weekday,x,y-19,12,1,soft);
+ label(day,x,y,24,-0.5,ink);
+ label(month,x,y+20,12,0.6,soft);
+ function hand(turn,length,width){
+  base.save();base.rotate(TAU*turn);
+  base.beginPath(); base.moveTo(-width/2,9);base.lineTo(-width*.36,-length+4);
+  base.lineTo(0,-length);base.lineTo(width*.36,-length+4);base.lineTo(width/2,9);base.closePath();
+  base.lineWidth=2;base.strokeStyle=paper;base.stroke();base.fillStyle=ink;base.fill();base.restore();
+ }
+ const m=date.getMinutes();
+ hand(((date.getHours()%12)+m/60)/12,77,8);
+ hand(m/60,106,5.5);
+ dot(base,0,0,7,paper);
+
+}
+
+const time=document.querySelector('#time'),clock=document.querySelector('#clock');
+function draw(canvas,date,x,y){
+ background(date,x,y);
+ base.save();base.rotate(TAU*52/60);
+ line(base,0,-114,0,24,2,'#ff5500');
+ line(base,0,12,0,24,4,'#ff5500');
+ dot(base,0,0,5,'#ff5500');dot(base,0,0,2,'#000');base.restore();
+ small.drawImage(base.canvas,0,0,N,N);
+ const im=small.getImageData(0,0,N,N),p=im.data;
+ for(let i=0;i<p.length;i+=4)for(let k=0;k<3;k++)p[i+k]=quant[p[i+k]];
+ canvas.getContext('2d').putImageData(im,0,0);
+}
+// Coordinates are in native dial pixels relative to the pivot.
+const home=[0,57],right=[75,0],left=[-75,0];
+// Obsidian's original round target was 180 px wide. Keep this dial's home position.
+const arc=[home];
+for(const [dx,up] of [[10,3],[17,7],[26,13],[29,19],[33,25],[33,32],[33,39]]){
+ const x=Math.round(Math.trunc(dx*7/6)*260/180),y=57-Math.round(up*260/180);
+ arc.push([x,y],[-x,y]);
+}
+const rows=[[38,14,6],[57,14,10],[77,14,6]];
+function handsAt(t){
+ return [[t/720,77,5],[t/60,106,4]].map(([turn,len,pad])=>
+  [Math.sin(TAU*turn)*len,-Math.cos(TAU*turn)*len,pad]);
+}
+// Clip the hand segment to each text row with extra room for the stroke.
+function intersects([dx,dy,pad],x,y,w,h){
+ let lo=0,hi=1;
+ for(const [v,c,r] of [[dx,x,w+pad],[dy,y,h+pad]]){
+  if(Math.abs(v)<1e-7){ if(Math.abs(c)>r)return false; continue }
+  const a=(c-r)/v,b=(c+r)/v;
+  lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));
+ }
+ return lo<=hi;
+}
+function hits(hands,[x,y]){
+ return rows.filter(([cy,w,h])=>hands.some(hand=>intersects(hand,x,y+cy-57,w,h))).length;
+}
+const cycle=Array.from({length:720},(_,i)=>handsAt(i));
+const slots=Array.from({length:57},(_,i)=>[(i-28)*2,57]);
+// Plan one repeating 12-hour cycle so the result is identical when scrubbing backwards.
+// Keep shifts small and avoid changing sides only to save a few pixels.
+function horizontalPath(){
+ let costs=new Map([[0,0]]);
+ const previous=[];
+ for(const hands of cycle){
+  const next=new Map(),back=new Map();
+  for(const point of slots){
+   if(hits(hands,point))continue;
+   const x=point[0];
+   let best=Infinity;
+   for(const [p,c] of costs){
+    const d=Math.abs(p-x);
+    const score=c+Math.abs(x)+(d?65+0.045*d*d:0);
+    if(score<best){best=score;back.set(x,p)}
+   }
+   next.set(x,best);
+  }
+  previous.push(back);costs=next;
+ }
+ let x=0;
+ const path=[];
+ for(let t=719;t>=0;t--){path[t]=[x,57];x=previous[t].get(x)}
+ return path;
+}
+const horizontal=horizontalPath();
+function placement(mode,t){
+ const hands=cycle[t%720];
+ switch(mode){
+  case 'three':return right;
+  case 'six':return home;
+  case 'horizontal':return horizontal[t%720];
+  case 'arc':return arc.find(p=>!hits(hands,p))||home;
+  case 'adaptive':{
+   const clear=h=>[t/720,t/60].every(turn=>Math.cos(TAU*(turn-h/12))<Math.cos((h===6?32:26)*Math.PI/180));
+   return clear(6)?home:clear(3)?right:left;
+  }
+ }
+}
+const $=id=>document.getElementById(id);
+const reference=$('reference'),play=$('play');
+const canvases=document.querySelectorAll('canvas'),captions=document.querySelectorAll('.coords');
+function update(){
+ const t=Number(time.value),date=new Date(2026,11,22,0,t);
+ clock.textContent=dialText(date).clock;
+ time.setAttribute('aria-valuetext',clock.textContent);
+ for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',b.textContent===clock.textContent);
+ [reference.value,'horizontal','arc'].forEach((mode,i)=>{
+  const [x,y]=placement(mode,t);
+  draw(canvases[i],date,x,y);
+  const shift=x?Math.abs(x)+' px '+(x<0?'left':'right'):'Centred';
+  const note=i===0?(x===0?'6':x<0?'9':'3')+' o’clock':shift+(y===57?'':' · '+(57-y)+' px up');
+  captions[i].textContent=note;
+  canvases[i].setAttribute('aria-label',mode+', '+clock.textContent+', '+note);
+ });
+}
+let timer;
+function stop(){
+ clearInterval(timer);timer=null;play.classList.remove('running');play.textContent='Play';
+}
+function move(minutes){
+ time.value=(Number(time.value)+minutes+1440)%1440;
+ update();
+}
+for(const label of ['21:18','21:24','21:30','21:31','04:34','06:15','15:30','00:00']){
+ const b=document.createElement('button');b.textContent=label;
+ b.onclick=()=>{stop();const [h,m]=label.split(':').map(Number);time.value=h*60+m;update()};
+ document.querySelector('nav').append(b);
+}
+play.onclick=()=>{
+ if(timer){stop();return}
+ play.classList.add('running');play.textContent='Pause';
+ timer=setInterval(()=>move(1),700);
+};
+$('back').onclick=()=>{stop();move(-1)};
+$('next').onclick=()=>{stop();move(1)};
+reference.onchange=update;
+time.oninput=()=>{stop();update()};
+update();
+</script>
+</html>
